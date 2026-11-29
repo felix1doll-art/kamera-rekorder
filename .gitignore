@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+# Laufzeitdaten gehören nicht ins Projekt
+config.json
+Aufnahmen/
+logs/
+*.log
+*.bak*
+.testtmp/
