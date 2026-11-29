@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Kamera-Rekorder</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-stale="false">
+
+<noscript><p class="noscript">Diese Seite braucht JavaScript, um den Zustand der Kameras anzuzeigen.</p></noscript>
+
+<header class="page-head">
+  <div class="wrap">
+    <h1>Kamera-Rekorder</h1>
+    <div id="hero" class="hero" data-level="unknown">
+      <span id="hero-icon" class="hero-icon" aria-hidden="true"></span>
+      <div class="hero-body">
+        <div class="hero-live" role="status" aria-live="polite" aria-atomic="true">
+          <p id="hero-label" class="hero-label">Zustand</p>
+          <p id="hero-text" class="hero-text">Zustand wird geladen …</p>
+        </div>
+        <p id="hero-sub" class="hero-sub"></p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="block" aria-labelledby="h-cams">
+    <div class="block-head">
+      <h2 id="h-cams">Kameras</h2>
+      <button type="button" id="btn-add" class="btn">Kamera hinzufügen</button>
+    </div>
+    <div id="cam-list" class="cam-list stale-dim"></div>
+    <div id="cam-empty" class="empty" hidden>
+      <p class="empty-title">Noch keine Kamera eingerichtet.</p>
+      <p>Fügen Sie die erste Kamera hinzu. Dazu brauchen Sie die Adresse der Kamera (sie beginnt mit rtsp://) und, falls die Kamera es verlangt, Benutzername und Passwort.</p>
+      <p><button type="button" id="btn-add-empty" class="btn btn-primary">Kamera hinzufügen</button></p>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="h-storage">
+    <h2 id="h-storage">Speicher</h2>
+    <div class="panel stale-dim">
+      <div id="st-problem" class="alert" role="group" aria-label="Problem mit dem Speicherort" hidden>
+        <span class="alert-icon" aria-hidden="true"></span>
+        <p id="st-problem-text"></p>
+      </div>
+      <dl class="facts facts-wide">
+        <div><dt>Speicherort</dt><dd id="st-path" class="path">–</dd></div>
+        <div><dt>Art</dt><dd id="st-kind">–</dd></div>
+        <div><dt>Aufnahmen belegen</dt><dd id="st-rec">–</dd></div>
+        <div><dt>Älteste Aufnahme</dt><dd id="st-oldest">–</dd></div>
+        <div><dt>Neueste Aufnahme</dt><dd id="st-newest">–</dd></div>
+        <div><dt>Platz reicht für</dt><dd id="st-days">–</dd></div>
+        <div><dt>Zuletzt aufgeräumt</dt><dd id="st-cleanup">–</dd></div>
+      </dl>
+      <div class="bar-wrap">
+        <div id="st-bar" class="bar" role="img" aria-label="Belegung des Datenträgers: unbekannt">
+          <span id="st-bar-rec" class="bar-rec"></span><span id="st-bar-other" class="bar-other"></span>
+        </div>
+        <ul class="legend">
+          <li><span class="sw sw-rec" aria-hidden="true"></span><span>Aufnahmen: <b id="lg-rec">–</b></span></li>
+          <li><span class="sw sw-other" aria-hidden="true"></span><span>Anderes auf dem Datenträger: <b id="lg-other">–</b></span></li>
+          <li><span class="sw sw-free" aria-hidden="true"></span><span>Frei: <b id="lg-free">–</b></span></li>
+        </ul>
+      </div>
+      <div class="actions">
+        <button type="button" id="btn-storage" class="btn">Speicherort ändern …</button>
+        <button type="button" id="btn-folder" class="btn">Aufnahmen im Finder zeigen</button>
+        <button type="button" id="btn-cleanup" class="btn">Jetzt aufräumen</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="h-ret">
+    <h2 id="h-ret">Aufbewahrung</h2>
+    <form id="ret-form" class="panel" novalidate>
+      <p class="lead">Hier legen Sie fest, wann alte Aufnahmen gelöscht werden.</p>
+
+      <div id="ret-error" class="form-error" role="alert" tabindex="-1" hidden></div>
+
+      <div class="opt">
+        <div class="opt-row">
+          <label class="switch">
+            <input type="checkbox" role="switch" id="ret-age-on">
+            <span class="switch-ui" aria-hidden="true"></span>
+            <span class="switch-text">Aufnahmen löschen, die älter sind als</span>
+          </label>
+          <span class="num">
+            <input type="number" id="ret-age-days" inputmode="numeric" min="1" max="3650" step="1" aria-label="Anzahl Tage, nach denen Aufnahmen gelöscht werden" aria-describedby="ret-age-days-err">
+            <span aria-hidden="true">Tage</span>
+          </span>
+        </div>
+        <p id="ret-age-days-err" class="field-error" hidden></p>
+        <p id="ret-mode" class="mode" data-mode="age"><span class="mode-icon" aria-hidden="true"></span><span class="mode-text"></span></p>
+      </div>
+
+      <div class="opt">
+        <div class="opt-row">
+          <label class="opt-label" for="ret-free">Immer mindestens</label>
+          <span class="num">
+            <input type="number" id="ret-free" inputmode="decimal" min="1" max="10000" step="any" aria-describedby="ret-free-err">
+            <span aria-hidden="true">GB frei lassen</span>
+          </span>
+        </div>
+        <p id="ret-free-err" class="field-error" hidden></p>
+        <p class="hint">Wird es auf dem Datenträger enger, werden die ältesten Aufnahmen gelöscht.</p>
+      </div>
+
+      <div class="opt">
+        <div class="opt-row">
+          <label class="switch">
+            <input type="checkbox" role="switch" id="ret-total-on">
+            <span class="switch-ui" aria-hidden="true"></span>
+            <span class="switch-text">Höchstens</span>
+          </label>
+          <span class="num">
+            <input type="number" id="ret-total-gb" inputmode="decimal" min="1" max="100000" step="any" aria-label="Höchstens so viele GB für Aufnahmen verwenden" aria-describedby="ret-total-gb-err">
+            <span aria-hidden="true">GB für Aufnahmen verwenden</span>
+          </span>
+        </div>
+        <p id="ret-total-gb-err" class="field-error" hidden></p>
+      </div>
+
+      <div class="actions">
+        <button type="submit" id="ret-save" class="btn btn-primary">Speichern</button>
+        <button type="button" id="ret-reset" class="btn">Änderungen verwerfen</button>
+        <span id="ret-dirty" class="dirty" hidden>Noch nicht gespeichert</span>
+      </div>
+      <p class="hint">Beim Speichern wird sofort aufgeräumt: Aufnahmen, die nach den neuen Regeln nicht mehr bleiben dürfen, werden gelöscht.</p>
+
+      <div class="summary stale-dim">
+        <h3>So gilt es im Moment</h3>
+        <p id="ret-text">–</p>
+      </div>
+    </form>
+  </section>
+
+  <section class="block" aria-labelledby="h-ev">
+    <h2 id="h-ev">Protokoll</h2>
+    <div class="panel stale-dim">
+      <p id="ev-empty" class="muted" hidden>Noch keine Einträge.</p>
+      <ol id="ev-list" class="events"></ol>
+      <p><button type="button" id="ev-more" class="btn" hidden></button></p>
+    </div>
+  </section>
+
+</main>
+
+<div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+<!-- Kamera hinzufügen / bearbeiten -->
+<dialog id="dlg-cam" aria-labelledby="dlg-cam-title">
+  <form id="cam-form" novalidate>
+    <h2 id="dlg-cam-title">Kamera bearbeiten</h2>
+    <div id="cam-error" class="form-error" role="alert" tabindex="-1" hidden></div>
+
+    <div class="field">
+      <label for="cam-name">Name</label>
+      <input type="text" id="cam-name" maxlength="60" autocomplete="off" aria-describedby="cam-name-err">
+      <p id="cam-name-err" class="field-error" hidden></p>
+    </div>
+    <div class="field">
+      <label for="cam-url">Adresse der Kamera</label>
+      <input type="text" id="cam-url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cam-url-hint cam-url-err">
+      <p id="cam-url-hint" class="hint">Beginnt mit rtsp:// – zum Beispiel rtsp://192.168.1.31:554/mpeg/media.amp. Benutzername und Passwort gehören nicht in die Adresse, sondern in die Felder darunter.</p>
+      <p id="cam-url-err" class="field-error" hidden></p>
+    </div>
+    <div class="field">
+      <label for="cam-user">Benutzername</label>
+      <input type="text" id="cam-user" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cam-user-err">
+      <p id="cam-user-err" class="field-error" hidden></p>
+    </div>
+    <div class="field">
+      <label for="cam-pass">Passwort</label>
+      <input type="password" id="cam-pass" autocomplete="new-password" aria-describedby="cam-pass-hint cam-pass-err">
+      <p id="cam-pass-hint" class="hint"></p>
+      <p id="cam-pass-err" class="field-error" hidden></p>
+      <label id="cam-clear-wrap" class="check" hidden>
+        <input type="checkbox" id="cam-clear"> <span>Gespeichertes Passwort löschen</span>
+      </label>
+    </div>
+    <div class="field">
+      <label class="switch">
+        <input type="checkbox" role="switch" id="cam-enabled">
+        <span class="switch-ui" aria-hidden="true"></span>
+        <span class="switch-text">Kamera ist eingeschaltet und nimmt auf</span>
+      </label>
+    </div>
+
+    <div class="dlg-actions">
+      <button type="submit" id="cam-save" class="btn btn-primary">Speichern</button>
+      <button type="button" id="cam-cancel" class="btn">Abbrechen</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Speicherort ändern -->
+<dialog id="dlg-storage" aria-labelledby="dlg-storage-title">
+  <form id="sto-form" novalidate>
+    <h2 id="dlg-storage-title">Speicherort ändern</h2>
+    <p class="hint hint-strong">Vorhandene Aufnahmen bleiben am alten Ort liegen und werden nicht verschoben. Neue Aufnahmen werden ab jetzt am neuen Ort gespeichert.</p>
+    <div id="sto-error" class="form-error" role="alert" tabindex="-1" hidden></div>
+    <fieldset class="locs">
+      <legend>Wohin sollen die Aufnahmen?</legend>
+      <div id="sto-list"></div>
+      <p id="sto-loading" class="muted">Vorschläge werden geladen …</p>
+      <div class="loc loc-custom">
+        <label class="loc-label">
+          <input type="radio" name="loc" id="sto-custom-radio" value="__custom">
+          <span class="loc-main"><span class="loc-title">Anderer Ordner</span></span>
+        </label>
+        <div class="loc-input">
+          <label for="sto-custom" class="sr-only">Ordnerpfad</label>
+          <input type="text" id="sto-custom" placeholder="/Volumes/Name/KameraRekorder" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="sto-custom-err">
+          <p id="sto-custom-err" class="field-error" hidden></p>
+        </div>
+      </div>
+    </fieldset>
+    <div class="dlg-actions">
+      <button type="submit" id="sto-save" class="btn btn-primary">Speicherort ändern</button>
+      <button type="button" id="sto-cancel" class="btn">Abbrechen</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Entfernen bestätigen -->
+<dialog id="dlg-del" aria-labelledby="dlg-del-title" aria-describedby="dlg-del-text">
+  <form id="del-form" novalidate>
+    <h2 id="dlg-del-title">Kamera entfernen?</h2>
+    <div id="del-error" class="form-error" role="alert" tabindex="-1" hidden></div>
+    <p id="dlg-del-text"></p>
+    <div class="dlg-actions">
+      <button type="button" id="del-cancel" class="btn btn-primary" autofocus>Abbrechen</button>
+      <button type="submit" id="del-ok" class="btn btn-danger">Entfernen</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
