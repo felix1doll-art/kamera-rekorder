@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Vorlage: install.sh ersetzt die Platzhalter __…__ und legt die Datei unter
+     ~/Library/LaunchAgents/local.kamera-rekorder.plist ab. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>local.kamera-rekorder</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>__PYTHON__</string>
+        <string>-m</string>
+        <string>rekorder</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>__APP_DIR__</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>KAMERA_REKORDER_HOME</key>
+        <string>__DATA_DIR__</string>
+        <key>KR_FFMPEG</key>
+        <string>__FFMPEG__</string>
+        <key>KR_FFPROBE</key>
+        <string>__FFPROBE__</string>
+        <key>PATH</key>
+        <string>/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin</string>
+        <key>PYTHONUNBUFFERED</key>
+        <string>1</string>
+    </dict>
+
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>10</integer>
+    <!-- Zeit zum sauberen Beenden der ffmpeg-Prozesse (SIGINT, 5 s, SIGTERM, 5 s, SIGKILL) -->
+    <key>ExitTimeOut</key>
+    <integer>40</integer>
+    <key>ProcessType</key>
+    <string>Standard</string>
+
+    <key>StandardOutPath</key>
+    <string>__DATA_DIR__/logs/launchd.log</string>
+    <key>StandardErrorPath</key>
+    <string>__DATA_DIR__/logs/launchd.log</string>
+</dict>
+</plist>
